@@ -84,7 +84,7 @@ window.addEventListener('resize', resize); resize();
 // world -> screen: sheet centred, HUD bands top and bottom
 function view(){
   const top = 92, bottom = H - 64;
-  const scale = Math.min((W - 70) / 104, (bottom - top) / 21);
+  const scale = Math.min((W - 44) / 104, (bottom - top) / 20.5);
   const ox = (W - 104 * scale) / 2, oy = (top + bottom) / 2;
   return { scale, ox, oy, top, bottom };
 }
@@ -477,6 +477,36 @@ function drawBackdrop(v){
       ctx.lineTo(px+13, baseY + dir*ph*0.55); ctx.closePath(); ctx.fill();
     }
   }
+  // market stalls with striped awnings and a bundled-up crowd,
+  // filling the fairground bands above and below the sheet
+  const stallCols = ['#c93b31','#14919b','#e8b34b','#7a4a8f','#2b6ea6'];
+  for (let i=0;i<7;i++){
+    const sw = W/7, x = i*sw + 14, w = sw - 28;
+    for (const [baseY, dir] of [[252,1],[H-196,-1]]){
+      if (H < 760 && dir < 0) continue;
+      ctx.fillStyle = 'rgba(10,38,52,.92)';
+      roundRect(x, dir>0 ? baseY-58 : baseY, w, 58, 6); ctx.fill();
+      for (let sIdx=0;sIdx<6;sIdx++){
+        ctx.fillStyle = sIdx%2 ? '#f4ead8' : stallCols[i%stallCols.length];
+        const ax = x + sIdx*w/6;
+        ctx.beginPath();
+        if (dir>0){ ctx.moveTo(ax,baseY-58); ctx.lineTo(ax+w/6,baseY-58); ctx.lineTo(ax+w/6-4,baseY-40); ctx.lineTo(ax+4,baseY-40); }
+        else { ctx.moveTo(ax,baseY+58); ctx.lineTo(ax+w/6,baseY+58); ctx.lineTo(ax+w/6-4,baseY+40); ctx.lineTo(ax+4,baseY+40); }
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255,214,140,.9)';
+      ctx.beginPath(); ctx.arc(x+w/2, dir>0 ? baseY-22 : baseY+22, 5, 0, 6.29); ctx.fill();
+    }
+  }
+  for (let i=0;i<90;i++){
+    const cxp = ((i*197)%100)/100*W, top = i%2===0;
+    const cyp = top ? 268 + ((i*31)%26) : H-228 - ((i*31)%26);
+    if (H < 760 && !top) continue;
+    ctx.fillStyle = stallCols[i%stallCols.length];
+    ctx.beginPath(); ctx.arc(cxp, cyp, 5.5, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#e8c39a';
+    ctx.beginPath(); ctx.arc(cxp, cyp-8, 3.6, 0, 6.29); ctx.fill();
+  }
   // strings of fairground bulbs, sagging between poles
   for (const yBase of [64, H-40]){
     ctx.strokeStyle = 'rgba(20,40,50,.9)'; ctx.lineWidth = 1.6;
@@ -535,7 +565,7 @@ function drawSheet(v){
     ctx.beginPath(); ctx.moveTo(sx(0,v), sy(sgn*SHEET.halfW,v));
     ctx.lineTo(sx(98,v), sy(sgn*SHEET.halfW,v)); ctx.stroke();
   }
-  text('HOG LINE', sx(SHEET.hogX,v), sy(-SHEET.halfW-0.55,v), 11, 'rgba(240,220,200,.85)');
+  text('HOG LINE', sx(SHEET.hogX,v), sy(-SHEET.halfW+0.75,v), 12, 'rgba(150,60,50,.85)');
   // the house: four rings and the button
   const hx = sx(SHEET.teeX,v), hy = sy(0,v);
   const rings = [ [SHEET.houseR,'#2b6ea6'], [SHEET.houseR*0.72,'#f4f8f7'],
@@ -548,7 +578,7 @@ function drawSheet(v){
   // the hack at the delivery end
   ctx.fillStyle = '#33424e';
   roundRect(sx(SHEET.hackX-1.1,v), sy(-0.9,v), 1.5*v.scale, 1.8*v.scale, 4); ctx.fill();
-  text('HACK', sx(SHEET.hackX,v), sy(SHEET.halfW+0.55,v), 11, 'rgba(240,220,200,.85)');
+  text('HACK', sx(SHEET.hackX,v), sy(SHEET.halfW-0.75,v), 12, 'rgba(70,100,120,.9)');
   // brush marks left by sweeping: pale polished lanes on the ice
   for (const m of G.brushMarks){
     ctx.fillStyle = 'rgba(255,255,255,' + (0.20*m.life) + ')';
@@ -556,7 +586,7 @@ function drawSheet(v){
   }
 }
 function drawStone(s, v, highlight){
-  const x = sx(s.x,v), y = sy(s.y,v), r = SHEET.stoneR * v.scale;
+  const x = sx(s.x,v), y = sy(s.y,v), r = SHEET.stoneR * v.scale * 1.22;
   ctx.fillStyle = 'rgba(20,50,70,.30)';
   ctx.beginPath(); ctx.ellipse(x+3, y+r*0.55, r*1.02, r*0.42, 0, 0, 6.29); ctx.fill();
   const body = ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.15,x,y,r);
@@ -622,7 +652,11 @@ function drawSweeping(v){
     if (G.sweeping && Math.random() < 0.75)
       G.brushMarks.push({ x:bx, y:by, a:Math.atan2(uy,ux), life:1 });
   }
-  if (G.sweeping) text('SWEEP!', sx(s.x,v), sy(s.y,v)-52, 17, '#ffd98a');
+  if (G.sweeping){
+    ctx.fillStyle = 'rgba(120,60,10,.85)';
+    roundRect(sx(s.x,v)-46, sy(s.y,v)-72, 92, 30, 9); ctx.fill();
+    text('SWEEP!', sx(s.x,v), sy(s.y,v)-57, 17, '#ffe9bd');
+  }
 }
 function drawHud(v){
   // top scoreboard band
@@ -693,10 +727,10 @@ function drawHud(v){
     text(G.message, cx, 140, 16, 'rgba(255,233,189,.95)');
   if (G.bannerT > 0){
     const a = clamp(G.bannerT, 0, 1);
-    ctx.fillStyle = 'rgba(6,24,36,' + (0.72*a) + ')';
-    roundRect(cx-340, H/2-58, 680, 92, 18); ctx.fill();
+    ctx.fillStyle = 'rgba(6,24,36,' + (0.78*a) + ')';
+    roundRect(cx-360, 168, 720, 72, 18); ctx.fill();
     ctx.strokeStyle = 'rgba(255,217,138,' + (0.8*a) + ')'; ctx.lineWidth = 2; ctx.stroke();
-    text(G.banner, cx, H/2-12, 34, 'rgba(255,233,189,' + a + ')');
+    text(G.banner, cx, 204, 32, 'rgba(255,233,189,' + a + ')');
   }
   // shot log, lower left above the band
   ctx.textAlign = 'left';
@@ -1005,7 +1039,7 @@ function stageShot(kind){
     G.stones.push(s);
     G.message = ''; G.messageT = 0;
   } else if (kind === 'score'){
-    G.phase = 'endcard'; G.turn = 1; G.thrown = [6,6];
+    G.phase = 'endcard'; G.turn = 1; G.thrown = [6,6]; G.end = 4; G.hammer = 1;
     G.score = [6,3]; G.endScores = [[2,0],[0,2],[2,1],[2,0]];
     G.banner = 'EMBER SCORES 2'; G.bannerT = 99;
     G.message = 'Hammer passes to Pine for the next end.'; G.messageT = 99;
